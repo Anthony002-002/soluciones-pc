@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("CUSTOMER")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+}
+
+model Product {
+  id               String            @id @default(cuid())
+  name             String
+  slug             String            @unique
+  shortDescription String
+  description      String
+  category         String
+  price            Float
+  previousPrice    Float?
+  discount         Float?
+  image            String?
+  features         String // Stored as JSON string
+  available        Boolean           @default(true)
+  active           Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  variants         ProductVariant[]
+}
+
+model ProductVariant {
+  id        String   @id @default(cuid())
+  productId String
+  name      String
+  price     Float
+  product   Product  @relation(fields: [productId], references: [id])
+}
+
+model Order {
+  id             String            @id @default(cuid())
+  orderNumber    String            @unique
+  userId         String?
+  user           User?             @relation(fields: [userId], references: [id])
+  customerName   String
+  customerEmail  String
+  customerPhone  String
+  customerCountry String
+  customerCity   String?
+  subtotal       Float
+  discount       Float
+  total          Float
+  paymentMethod  String
+  paymentStatus  String
+  orderStatus    String            @default("PENDING_PAYMENT")
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  items          OrderItem[]
+  paymentProof   PaymentProof?
+  delivery       DigitalDelivery[]
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id])
+  productId   String
+  productName String
+  variantName String?
+  quantity    Int
+  unitPrice   Float
+  total       Float
+}
+
+model PaymentMethod {
+  id                 String   @id @default(cuid())
+  name               String
+  type               String
+  details            String   // JSON string with bank details etc
+  active             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model PaymentProof {
+  id        String   @id @default(cuid())
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id])
+  fileUrl   String
+  uploadedAt DateTime @default(now())
+  rejectionReason String?
+}
+
+model DigitalDelivery {
+  id            String   @id @default(cuid())
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id])
+  productId     String
+  deliveryType  String
+  licenseKey    String?
+  downloadUrl   String?
+  instructions  String?
+  deliveredAt   DateTime @default(now())
+}
